@@ -22,6 +22,25 @@ describe('Render', () => {
     };
   });
 
+  it('renders escaped placeholder braces without interpreting them as tokens', () => {
+    const inputs = [
+      [String.raw`--format \{\{.ID\}\}`, '--format {{.ID}}'],
+      [String.raw`literal \{{`, String.raw`literal \{{`],
+      [String.raw`literal \}}`, String.raw`literal \}}`],
+      [String.raw`C:\{{path}}`, String.raw`C:\path`],
+      [String.raw`\{\{{{token}}\}\}`, '{{token}}'],
+      [String.raw`{{\{\{token\}\}}}`, '{{token}}'],
+    ];
+    for (const [code, expected] of inputs) {
+      const text = render.toANSI({
+        name: 'example',
+        description: 'placeholder escaping',
+        examples: [{ description: 'example', code }],
+      }, themeConfig);
+      assert.equal(text?.split('\n').find(line => line.startsWith('    ')), '    ' + expected);
+    }
+  });
+
   it('surrounds the output with blank lines', () => {
     let text = render.toANSI({
       name: 'tar',
