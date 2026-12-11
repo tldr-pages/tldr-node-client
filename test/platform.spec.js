@@ -31,6 +31,11 @@ describe('Platform', () => {
     });
   });
 
+  it('uses common instead of the host when requested', (t) => {
+    t.mock.method(os, 'platform', () => 'linux');
+    assert.equal(platforms.getPreferredPlatformFolder({ platform: 'common' }), 'common');
+  });
+
   describe('isSupported', () => {
     it('should tell that Android, FreeBSD, Linux, NetBSD, OpenBSD, OSX, SunOS and Win32 are supported', () => {
       assert.equal(platforms.isSupported('android'), true);
