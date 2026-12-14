@@ -127,18 +127,17 @@ To enable autocompletion for the tldr command, run:
 
 ### zsh
 
-It's easiest for
-[oh-my-zsh](https://github.com/robbyrussell/oh-my-zsh)
-users, please run the following commands.
+For [Oh My Zsh](https://ohmyz.sh/) with a global npm install, copy the `_tldr`
+completion file into the custom completions directory:
 
 ```zsh
-[ -d ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/completions ] \
-  || mkdir -p ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/completions \
-  && cp $(npm root -g)/tldr/bin/completion/zsh/_tldr ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/completions
+completion_dir="${ZSH_CUSTOM:-${ZSH:-$HOME/.oh-my-zsh}/custom}/completions"
+mkdir -p "$completion_dir" \
+  && cp "$(npm root -g)/tldr/bin/completion/zsh/_tldr" "$completion_dir/"
 ```
 
-It will add _tldr file to your $ZSH_CUSTOM/completions or ~/.oh-my-zsh/custom/completions directory,
-then start a new terminal session or run: `compinit` to enable the completion.
+Open a new shell to load the completion. `_tldr` is a completion file, not an
+Oh My Zsh plugin, so do not add `tldr` to `plugins=(...)`.
 
 
 Fret not regular zsh user!
