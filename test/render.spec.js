@@ -66,11 +66,21 @@ describe('Render', () => {
     assert.equal(text?.includes('bye'), true);
   });
 
-  it('should correctly render see also section', () => {
+  it('renders a generated See also section when the page has none', () => {
     let text = render.toANSI({
       name: 'uname',
-      description: 'Description for `uname`.\n' +
-        'See also `lsb_release`.',
+      description: 'See `lsb_release` for distribution information.',
+      examples: [],
+      seeAlso: ['lsb_release']
+    }, themeConfig);
+    assert.equal(text?.includes('See also: lsb_release'), true);
+  });
+
+  it('renders the explicit See also line without a generated footer', () => {
+    let text = render.toANSI({
+      name: 'uname',
+      description: 'Show system information.\n' +
+        'See also: lsb_release.',
       examples: [{
         description: '1st example. You need `sudo` to run this',
         code: 'uname {{token}}'
@@ -80,7 +90,8 @@ describe('Render', () => {
         'sudo'
       ]
     }, themeConfig);
-    assert.equal(text?.includes('See also: lsb_release, sudo'), true);
+    assert.equal(text?.match(/See also:/g)?.length, 1);
+    assert.equal(text?.includes('See also: lsb_release.'), true);
   });
 
   it('should return an error for invalid theme', (t) => {
