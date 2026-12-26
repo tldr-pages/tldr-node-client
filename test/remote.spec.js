@@ -4,6 +4,8 @@ const assert = require('node:assert/strict')
 const { describe, it, before, after, afterEach } = require('node:test');
 const Cache = require('../lib/cache');
 const config = require('../lib/config');
+const os = require('os');
+const Zip = require('adm-zip');
 const path = require('path');
 const fs = require('fs-extra');
 const nock = require('nock').default;
@@ -44,6 +46,33 @@ describe('Remote', () => {
   });
 
   describe('update()', () => {
+    it('keeps cached pages usable after a nested page directory and accepts a corrected archive', async (t) => {
+      const home = await fs.mkdtemp(path.join(os.tmpdir(), 'tldr-cache-'));
+      t.after(() => fs.remove(home));
+      const cache = new Cache({ cache: home, languages: ['es'] });
+      const page = path.join(cache.cacheFolder, 'pages.es', 'common', 'asar.md');
+      const existing = path.join(cache.cacheFolder, 'pages.es', 'common', 'other.md');
+      await fs.outputFile(existing, 'original');
+      const rebuild = t.mock.method(index, 'rebuildPagesIndex', () => Promise.resolve());
+
+      const broken = new Zip();
+      broken.addFile('common/asar.md/asar.md', Buffer.from('nested'));
+      broken.addFile('common/other.md', Buffer.from('replacement'));
+      nock(REPOSITORY_ORIGIN).get(`${REPOSITORY_PATH}.es.zip`).reply(200, broken.toBuffer());
+
+      await assert.rejects(cache.update(), /asar\.md/);
+      assert.equal(await fs.pathExists(page), false);
+      assert.equal(await fs.readFile(existing, 'utf8'), 'original');
+      assert.equal(rebuild.mock.callCount(), 0);
+
+      const fixed = new Zip();
+      fixed.addFile('common/asar.md', Buffer.from('corrected'));
+      nock(REPOSITORY_ORIGIN).get(`${REPOSITORY_PATH}.es.zip`).reply(200, fixed.toBuffer());
+      await cache.update();
+      assert.equal(await fs.readFile(page, 'utf8'), 'corrected');
+      assert.equal(rebuild.mock.callCount(), 1);
+    });
+
     const testCases = [
       {
         description: 'No language specified',
