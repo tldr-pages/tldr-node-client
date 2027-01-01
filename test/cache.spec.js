@@ -27,6 +27,29 @@ describe('Cache', () => {
       cacheFolder = path.join(config.get().cache, 'cache');
     });
 
+    it('reports a total download failure without replacing the cache', async (t) => {
+      mockFns(t);
+      const failure = new Error('download failed');
+      remote.download.mock.mockImplementation(() => Promise.reject(failure));
+      const cache = new Cache({ ...config.get(), languages: ['en', 'de'] });
+
+      await assert.rejects(cache.update(), failure);
+      assert.equal(fs.copy.mock.callCount(), 0);
+      assert.equal(index.rebuildPagesIndex.mock.callCount(), 0);
+      assert.equal(fs.remove.mock.calls[0].arguments[0], fs.ensureDir.mock.calls[0].arguments[0]);
+    });
+
+    it('keeps a successful download when a translation is unavailable', async (t) => {
+      mockFns(t);
+      remote.download.mock.mockImplementation((dir, lang) =>
+        lang === 'en' ? Promise.resolve() : Promise.reject(new Error('not found')));
+      const cache = new Cache({ ...config.get(), languages: ['en', 'de'] });
+
+      await cache.update();
+      assert.equal(fs.copy.mock.callCount(), 1);
+      assert.equal(index.rebuildPagesIndex.mock.callCount(), 1);
+    });
+
     it('should use randomly created temp folder', (t) => {
       mockFns(t);
 
