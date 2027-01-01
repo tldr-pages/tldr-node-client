@@ -10,13 +10,13 @@ describe('Config', () => {
   const DEFAULT =
 `
 {
-  "repository": "https://github.com/tldr-pages/tldr/releases/latest/download/tldr.zip"
+  "repositoryBase": "https://github.com/tldr-pages/tldr/releases/latest/download/tldr-pages"
 }`;
 
   const CUSTOM =
 `
 {
-  "repository": "http://myrepo/assets/tldr.zip"
+  "repositoryBase": "https://example.org/assets/tldr-pages"
 }`;
 
   const CUSTOM_INVALID_JSON =
@@ -42,7 +42,7 @@ describe('Config', () => {
     // @ts-expect-error Types are narrowed in implementation detail.
     readFileSync.mock.mockImplementationOnce(() => DEFAULT, 0);
     readFileSync.mock.mockImplementationOnce(() => { throw new Error('Not found') }, 1);
-    assert.equal(config.get().repository, 'https://github.com/tldr-pages/tldr/releases/latest/download/tldr.zip');
+    assert.equal(config.get().repositoryBase, 'https://github.com/tldr-pages/tldr/releases/latest/download/tldr-pages');
   });
 
   it('should override the defaults with content from .tldrrc', (t) => {
@@ -51,7 +51,7 @@ describe('Config', () => {
     readFileSync.mock.mockImplementationOnce(() => DEFAULT, 0);
     // @ts-expect-error Types are narrowed in implementation detail.
     readFileSync.mock.mockImplementationOnce(() => CUSTOM, 1);
-    assert.equal(config.get().repository, 'http://myrepo/assets/tldr.zip');
+    assert.equal(config.get().repositoryBase, 'https://example.org/assets/tldr-pages');
   });
 
   it('should validate the custom config JSON', (t) => {

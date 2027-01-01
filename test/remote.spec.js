@@ -5,6 +5,8 @@ const { describe, it, before, after, afterEach } = require('node:test');
 const Cache = require('../lib/cache');
 const config = require('../lib/config');
 const path = require('path');
+const os = require('os');
+const remote = require('../lib/remote');
 const fs = require('fs-extra');
 const nock = require('nock').default;
 const index = require('../lib/index');
@@ -118,5 +120,25 @@ describe('Remote', () => {
 
       });
     });
+  });
+
+  it('downloads English and translated archives from the README mirror', async (t) => {
+    const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    const example = readme.match(/\{[^{}]*"repository(?:Base)?"\s*:[^{}]*\}/);
+    assert.ok(example, 'Missing mirror configuration example');
+    const custom = JSON.parse(example[0]);
+    const settings = { ...config.get(), ...custom };
+    t.mock.method(config, 'get', () => settings);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tldr-mirror-'));
+    t.after(() => fs.remove(dir));
+    t.after(() => nock.cleanAll());
+    const mirror = nock(new URL(custom.repositoryBase || custom.repository).origin);
+    for (const lang of ['en', 'ca']) {
+      const file = lang === 'en' ? 'tldr-pages.zip' : 'tldr-pages.ca.zip';
+      mirror.get('/assets/' + file).replyWithFile(200, path.join(FIXTURES_DIR, file));
+      await remote.download(dir, lang);
+    }
+    mirror.done();
   });
 });
