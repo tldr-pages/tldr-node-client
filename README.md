@@ -101,13 +101,17 @@ The default platform value can be overwritten with command-line option:
 tldr du --platform=<osx>
 ```
 
-As a contributor, you can also point to your own fork containing the `tldr.zip` file. The file is just a zipped version of the entire tldr repo:
+To download pages from a mirror, set `repositoryBase` to the archive URL without the language suffix or `.zip` extension.
+If your `.tldrrc` still uses `repository`, replace it with `repositoryBase`. The client now downloads one archive per language.
 
-```js
+```json
 {
-  "repository": "http://myrepo/assets/tldr.zip"
+  "repositoryBase": "https://example.org/assets/tldr-pages"
 }
 ```
+
+With this setting, `LANG=ca tldr --update` requests `tldr-pages.zip` for English and `tldr-pages.ca.zip` for Catalan
+from `https://example.org/assets/`. Each archive should contain platform directories such as `common/` and `linux/` at its root.
 
 By default, a cache update is performed anytime a page is not found for a command. To prevent this behavior,
 you can set the configuration variable `skipUpdateWhenPageNotFound` to `true` (defaults to `false`):
